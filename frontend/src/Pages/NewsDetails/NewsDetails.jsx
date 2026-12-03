@@ -42,6 +42,13 @@ export default function NewsDetails() {
   const { data, isLoading } = useGetNewsBySlugQuery(slug);
   const news = data?.data;
   const perserDescription = news?.details && perser(news?.details);
+  const description = String(news?.details || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
 
   const query = {};
   query["limit"] = 4;
@@ -59,9 +66,14 @@ export default function NewsDetails() {
   });
   const detailsAdd = detailsAddData?.data[0];
   const imgUrl = news?.imgurl;
-  const url = `${import.meta.env.VITE_FRONT_END_URL}/news/details/${
-    news?.slug
-  }`;
+  const frontendUrl = (
+    import.meta.env.VITE_FRONT_END_URL || window.location.origin
+  ).replace(/\/$/, "");
+  const url = `${frontendUrl}/news/details/${news?.slug || slug || ""}`;
+  const shareUrl = `${(import.meta.env.VITE_BACKEND_URL || "").replace(
+    /\/$/,
+    ""
+  )}/news/share/${encodeURIComponent(news?.slug || slug || "")}`;
   const title = news?.title;
 
   if (isLoading || allLoading) return <Spinner />;
@@ -70,19 +82,20 @@ export default function NewsDetails() {
     <>
       <Helmet>
         <title>{title}</title>
+        <meta name="description" content={description} />
         <meta property="og:title" content={title} />
-        <meta property="og:description" content={perserDescription} />
+        <meta property="og:description" content={description} />
         <meta property="og:image" content={imgUrl} />
-        <meta property="og:image:width" content="400" />
+        <meta property="og:image:alt" content={title} />
         <meta property="og:url" content={url} />
         <link rel="canonical" href={url} />
-        <meta property="og:type" content="artical" />
+        <meta property="og:type" content="article" />
         <meta property="og:site_name" content="প্রিয় বাংলাদেশ" />
         <meta property="og:locale" content="bn_BD" />
 
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={news?.title} />
-        <meta name="twitter:description" content={perserDescription} />
+        <meta name="twitter:description" content={description} />
         <meta name="twitter:image" content={imgUrl} />
         <meta name="twitter:url" content={url} />
       </Helmet>
@@ -103,7 +116,7 @@ export default function NewsDetails() {
 
                 <div className="mt-2 sm:mt-0">
                   <FacebookShareButton
-                    url={url}
+                    url={shareUrl}
                     title={title}
                     quote={title}
                     hashtag="#priyoBangladesh"
@@ -111,24 +124,24 @@ export default function NewsDetails() {
                     <FaFacebook className="text-xl text-blue-600" />
                   </FacebookShareButton>
                   <TwitterShareButton
-                    url={url}
+                    url={shareUrl}
                     title={title}
                     via="YourTwitterHandle"
                   >
                     <FaSquareXTwitter className="text-xl" />
                   </TwitterShareButton>
-                  <TelegramShareButton url={url} title={title}>
+                  <TelegramShareButton url={shareUrl} title={title}>
                     <FaTelegram className="text-xl text-sky-500" />
                   </TelegramShareButton>
                   <LinkedinShareButton
-                    url={url}
+                    url={shareUrl}
                     title={title}
                     summary="Check out this amazing website!"
                     source="Website Source"
                   >
                     <FaLinkedin className="text-xl text-sky-400" />
                   </LinkedinShareButton>
-                  <WhatsappShareButton url={url} title={title}>
+                  <WhatsappShareButton url={shareUrl} title={title}>
                     <FaWhatsappSquare className="text-xl text-green-500" />
                   </WhatsappShareButton>
                 </div>

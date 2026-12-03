@@ -203,6 +203,87 @@ exports.getNewsBySlug = async (req, res) => {
   }
 };
 
+exports.getNewsSharePreview = async (req, res) => {
+  const { slug } = req.params;
+
+  try {
+    const news = await News.findOne({ slug, status: "active" });
+
+    if (!news) {
+      return res.status(404).send("News not found");
+    }
+
+    const userAgent = req.headers["user-agent"] || "";
+    const isBot =
+      /facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|Slackbot|TelegramBot|Pinterest|Discordbot/i.test(
+        userAgent
+      );
+    const frontendUrl = (
+      process.env.FRONTEND_URL || "https://www.priyobangladesh.com"
+    ).replace(/\/$/, "");
+    const articleUrl = `${frontendUrl}/news/details/${encodeURIComponent(
+      news.slug
+    )}`;
+
+    if (!isBot) {
+      return res.redirect(302, articleUrl);
+    }
+
+    const escapeHtml = (value = "") =>
+      String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    const description = String(news.details || "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 200);
+    const title = escapeHtml(news.title || "প্রিয় বাংলাদেশ");
+    const image = news.image
+      ? `${(process.env.BASE_URL || "").replace(/\/$/, "")}/news/${encodeURIComponent(
+          news.image
+        )}`
+      : `${frontendUrl}/images/favicon.png`;
+
+    res
+      .type("html")
+      .status(200)
+      .send(`<!DOCTYPE html>
+<html lang="bn">
+  <head>
+    <meta charset="UTF-8" />
+    <title>${title}</title>
+    <meta name="description" content="${escapeHtml(description)}" />
+    <meta name="robots" content="noindex,follow" />
+    <link rel="canonical" href="${escapeHtml(articleUrl)}" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="${title}" />
+    <meta property="og:description" content="${escapeHtml(description)}" />
+    <meta property="og:image" content="${escapeHtml(image)}" />
+    <meta property="og:url" content="${escapeHtml(articleUrl)}" />
+    <meta property="og:site_name" content="প্রিয় বাংলাদেশ" />
+    <meta property="og:locale" content="bn_BD" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${title}" />
+    <meta name="twitter:description" content="${escapeHtml(description)}" />
+    <meta name="twitter:image" content="${escapeHtml(image)}" />
+    <meta name="twitter:url" content="${escapeHtml(articleUrl)}" />
+  </head>
+  <body>
+    <a href="${escapeHtml(articleUrl)}">${title}</a>
+  </body>
+</html>`);
+  } catch (error) {
+    console.error("News share preview failed:", error);
+    res.status(500).send("Unable to load news preview");
+  }
+};
+
 exports.getAllNews = async (req, res) => {
   const paginationOptions = pick(req.query, ["page", "limit"]);
   const filters = pick(req.query, [

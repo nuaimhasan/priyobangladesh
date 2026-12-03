@@ -10,6 +10,7 @@ const {
   updateStatus,
   getNewsesByWriter,
   getNewsBySlug,
+  getNewsSharePreview,
 } = require("../controllers/newsController");
 const verifyAdmin = require("../middleware/verifyAdmin");
 
@@ -26,6 +27,7 @@ const upload = multer({ storage: storage });
 router.post("/add-news", verifyToken, upload.single("image"), addNews);
 router.get("/all-news", getAllNews);
 
+router.get("/share/:slug", getNewsSharePreview);
 router.get("/:id", getNewsById);
 router.get("/newsBySlug/:slug", getNewsBySlug);
 router.get("/writer/:writerId", getNewsesByWriter);
