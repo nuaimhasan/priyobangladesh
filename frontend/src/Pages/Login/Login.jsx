@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useLoginMutation } from "../../redux/user/userApi";
 import { toast } from "react-hot-toast";
+import { LuEye, LuEyeOff } from "react-icons/lu";
 
 export default function Login() {
   const { loggedUser } = useSelector((store) => store.user);
@@ -15,6 +16,7 @@ export default function Login() {
     : "/writer";
 
   const [error, setError] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [login, { isLoading, isError }] = useLoginMutation();
 
@@ -38,7 +40,11 @@ export default function Login() {
     const res = await login(info);
 
     if (res?.error) {
-      setError(res?.error?.data?.error);
+      const message =
+        res.error.data?.error || res.error.data?.message || res.error.error;
+      setError(
+        typeof message === "string" ? message : "Unable to log in. Please try again."
+      );
     } else {
       setError(null);
     }
@@ -62,12 +68,27 @@ export default function Login() {
               className="border border-gray-300 rounded-md p-2"
               placeholder="Username"
             />
-            <input
-              type="password"
-              name="password"
-              className="border border-gray-300 rounded-md p-2"
-              placeholder="Password"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                name="password"
+                className="border border-gray-300 rounded-md p-2 pr-16 w-full"
+                placeholder="Password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-600"
+              >
+                {showPassword ? (
+                  <LuEyeOff aria-hidden="true" size={18} />
+                ) : (
+                  <LuEye aria-hidden="true" size={18} />
+                )}
+              </button>
+            </div>
             {error && <p className="text-red-500 text-sm">{error}</p>}
             <button
               type="submit"

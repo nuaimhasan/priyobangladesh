@@ -51,7 +51,7 @@
     "react-share": "^5.0.3",
     "react-tagsinput": "^3.20.3",
     "sweetalert2": "^11.10.3",
-    "swiper": "^11.0.5"
+    "swiper": "^14.5.0"
   },
   "devDependencies": {
     "@types/react": "^18.2.43",
@@ -65,5 +65,8 @@
     "postcss": "^8.4.33",
     "tailwindcss": "^3.4.1",
     "vite": "^5.0.8"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true
   }
 }

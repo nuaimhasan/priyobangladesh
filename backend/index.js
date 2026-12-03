@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
 require("dotenv").config();
+const User = require("./models/userModel");
 const port = process.env.PORT || 7100;
 
 // routers
@@ -22,11 +23,6 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static("uploads"));
 
-// Connect Database
-mongoose.connect(process.env.DB_URL).then(() => {
-  console.log("Database connection is successful");
-});
-
 app.use("/user", userRoutes);
 app.use("/news", newsRoutes);
 app.use("/logo", logoRouter);
@@ -41,6 +37,52 @@ app.get("/", (req, res) => {
   res.send(`Server is Running on port ${port}`);
 });
 
-app.listen(port, () => {
-  console.log(`Server is Running on port ${port}`);
+async function ensureDefaultAdmin() {
+  if (await User.exists({ role: "admin" })) {
+    return;
+  }
+
+  const name = process.env.DEFAULT_ADMIN_NAME?.trim();
+  const userName = process.env.DEFAULT_ADMIN_USERNAME?.trim();
+  const password = process.env.DEFAULT_ADMIN_PASSWORD;
+
+  if (!name || !userName || !password) {
+    throw new Error(
+      "No admin account exists. Set DEFAULT_ADMIN_NAME, DEFAULT_ADMIN_USERNAME, and DEFAULT_ADMIN_PASSWORD to create one."
+    );
+  }
+
+  try {
+    await User.create({ name, userName, password, role: "admin" });
+    console.log("Created default admin account");
+  } catch (error) {
+    if (error?.code === 11000 && (await User.exists({ role: "admin" }))) {
+      return;
+    }
+
+    throw error;
+  }
+}
+
+async function startServer() {
+  await mongoose.connect(process.env.DB_URL);
+  console.log("Database connection is successful");
+
+  await ensureDefaultAdmin();
+
+  app.listen(port, () => {
+    console.log(`Server is Running on port ${port}`);
+  });
+}
+
+startServer().catch(async (error) => {
+  console.error("Server startup failed:", error);
+
+  try {
+    await mongoose.disconnect();
+  } catch (disconnectError) {
+    console.error("Failed to disconnect MongoDB after startup failure:", disconnectError);
+  }
+
+  process.exitCode = 1;
 });
