@@ -23,12 +23,16 @@ export default function RecentNews() {
         {newses?.map((news) => (
           <Link key={news?._id} to={`/news/details/${news?.slug}`}>
             <div className="flex items-center gap-3">
-              <img
-                src={`${import.meta.env.VITE_BACKEND_URL}/news/${news?.image}`}
-                alt="news"
-                className="w-20 h-16 object-cover rounded-md"
-                loading="lazy"
-              />
+              {news?.image ? (
+                <img
+                  src={`${import.meta.env.VITE_BACKEND_URL}/news/${news.image}`}
+                  alt="news"
+                  className="w-20 h-16 object-cover rounded-md"
+                  loading="lazy"
+                />
+              ) : (
+                <div className="w-20 h-16 shrink-0 rounded-md bg-base-200" />
+              )}
               <div>
                 <p className="text-xs text-primary">
                   {news?.category?.category}

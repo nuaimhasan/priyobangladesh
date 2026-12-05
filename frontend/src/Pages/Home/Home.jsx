@@ -1,4 +1,5 @@
 import { Helmet } from "react-helmet-async";
+import { useGetAllAdvertiseQuery } from "../../redux/advertise/advertiseApi";
 import ContentAdd from "../../Components/Advertises/ContentAdd";
 import CategoryWaysNews from "../../Components/HomePage/CategoryWaysNews/CategoryWaysNews";
 import LatestNews from "../../Components/HomePage/LatestNews";
@@ -6,6 +7,11 @@ import TopNews from "../../Components/HomePage/TopNews";
 
 export default function Home() {
   window.scroll(0, 0);
+
+  const { data: homeRightAds } = useGetAllAdvertiseQuery({
+    showingPlace: "home-right",
+  });
+  const homeRightAd = homeRightAds?.data?.[0];
 
   return (
     <>
@@ -48,7 +54,7 @@ export default function Home() {
         <TopNews />
       </div>
       <ContentAdd />
-      <CategoryWaysNews />
+      <CategoryWaysNews homeRightAd={homeRightAd} />
     </>
   );
 }

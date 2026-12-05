@@ -84,6 +84,10 @@ export default function AdminSidebar() {
           title: "Contact",
           path: "/admin/front-end/contact",
         },
+        {
+          title: "Shorts",
+          path: "/admin/front-end/shorts",
+        },
       ],
     },
     {

@@ -87,13 +87,15 @@ export default function ViewWriter() {
               <tr key={news?._id}>
                 <td>{news?.title}</td>
                 <td>
-                  <img
-                    src={`${import.meta.env.VITE_BACKEND_URL}/news/${
-                      news?.image
-                    }`}
-                    alt=""
-                    className="h-12 w-24"
-                  />
+                  {news?.image ? (
+                    <img
+                      src={`${import.meta.env.VITE_BACKEND_URL}/news/${news.image}`}
+                      alt=""
+                      className="h-12 w-24"
+                    />
+                  ) : (
+                    <span>-</span>
+                  )}
                 </td>
                 <td>{news?.category?.category}</td>
                 <td>{news?.writer?.name}</td>

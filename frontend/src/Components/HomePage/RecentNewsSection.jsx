@@ -19,13 +19,15 @@ export default function RecentNewsSection() {
           {newses?.map((news) => (
             <Link key={news?._id} to={`/news/details/${news?.slug}`}>
               <div className="flex items-center gap-3">
-                <img
-                  src={`${import.meta.env.VITE_BACKEND_URL}/news/${
-                    news?.image
-                  }`}
-                  alt=""
-                  className="w-20 h-20 object-cover rounded-md"
-                />
+                {news?.image ? (
+                  <img
+                    src={`${import.meta.env.VITE_BACKEND_URL}/news/${news.image}`}
+                    alt=""
+                    className="w-20 h-20 object-cover rounded-md"
+                  />
+                ) : (
+                  <div className="w-20 h-20 shrink-0 rounded-md bg-base-200" />
+                )}
                 <div>
                   <p className="text-xs text-primary">
                     {news?.category?.category}

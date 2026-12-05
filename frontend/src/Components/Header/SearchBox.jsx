@@ -1,5 +1,4 @@
 /* eslint-disable no-unused-vars */
-/* eslint-disable react/prop-types */
 import { useEffect, useState } from "react";
 import { BsSearch } from "react-icons/bs";
 import { Link } from "react-router-dom";
@@ -66,13 +65,13 @@ export default function SearchBox({
                   to={`/news/details/${news?.slug}`}
                   className="flex gap-2 items-center"
                 >
-                  <img
-                    src={`${import.meta.env.VITE_BACKEND_URL}/news/${
-                      news?.image
-                    }`}
-                    alt=""
-                    className="w-12"
-                  />
+                  {news?.image && (
+                    <img
+                      src={`${import.meta.env.VITE_BACKEND_URL}/news/${news.image}`}
+                      alt=""
+                      className="w-12"
+                    />
+                  )}
                   <h6>{news?.title}</h6>
                 </Link>
               </li>

@@ -12,11 +12,15 @@ export default function BigNewsCard({ news }) {
       <Link key={news._id} to={`/news/details/${news?.slug}`} className="group">
         <div className="bg-white shadow rounded-md overflow-hidden group-hover:shadow-md transition-all duration-300">
           <div className="relative">
-            <img
-              src={`${import.meta.env.VITE_BACKEND_URL}/news/${news?.image}`}
-              alt=""
-              className="w-full h-48 object-cover rounded-t-md transform group-hover:scale-110 transition-transform duration-300 delay-100"
-            />
+            {news?.image ? (
+              <img
+                src={`${import.meta.env.VITE_BACKEND_URL}/news/${news.image}`}
+                alt=""
+                className="w-full h-48 object-cover rounded-t-md transform group-hover:scale-110 transition-transform duration-300 delay-100"
+              />
+            ) : (
+              <div className="h-48 w-full rounded-t-md bg-base-200" />
+            )}
             <span className="absolute left-2 bottom-2 text-xs bg-primary text-white p-1 rounded-md">
               {news?.category?.category}
             </span>

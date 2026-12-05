@@ -66,6 +66,8 @@ export default function NewsDetails() {
   });
   const detailsAdd = detailsAddData?.data[0];
   const imgUrl = news?.imgurl;
+  const shareImage =
+    imgUrl || `${window.location.origin}/images/favicon.png`;
   const frontendUrl = (
     import.meta.env.VITE_FRONT_END_URL || window.location.origin
   ).replace(/\/$/, "");
@@ -85,7 +87,7 @@ export default function NewsDetails() {
         <meta name="description" content={description} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
-        <meta property="og:image" content={imgUrl} />
+        <meta property="og:image" content={shareImage} />
         <meta property="og:image:alt" content={title} />
         <meta property="og:url" content={url} />
         <link rel="canonical" href={url} />
@@ -96,7 +98,7 @@ export default function NewsDetails() {
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={news?.title} />
         <meta name="twitter:description" content={description} />
-        <meta name="twitter:image" content={imgUrl} />
+        <meta name="twitter:image" content={shareImage} />
         <meta name="twitter:url" content={url} />
       </Helmet>
 
@@ -104,11 +106,24 @@ export default function NewsDetails() {
         <div className="container pt-2 pb-4">
           <div className="flex md:flex-row flex-col items-start gap-5">
             <div className="w-full text-gray-800">
-              <img
-                src={imgUrl}
-                alt={news?.title}
-                className="w-full md:max-h-[400px] rounded-md"
-              />
+              {imgUrl && (
+                <img
+                  src={imgUrl}
+                  alt={news?.title}
+                  className="w-full md:max-h-[400px] rounded-md"
+                />
+              )}
+              {news?.videoUrl && (
+                <div className="aspect-video w-full my-4 overflow-hidden rounded-md">
+                  <iframe
+                    src={news.videoUrl}
+                    title={`${news?.title} video`}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  />
+                </div>
+              )}
               <div className="sm:flex items-center justify-between my-2">
                 <p className="text-neutral-content text-sm">
                   প্রকাশ: {dayjs(news?.createdAt).format("DD MMMM YYYY")}

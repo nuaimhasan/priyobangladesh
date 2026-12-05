@@ -4,7 +4,11 @@ import BigNewsCard from "../../UI/Cards/BigNewsCard";
 import SecondaryNewsCard from "../../UI/Cards/SecondaryNewsCard";
 import SectionHeader from "../../UI/SectionHeader";
 
-export default function NewsSection({ category }) {
+export default function NewsSection({
+  category,
+  homeRightAd,
+  bigNewsCount = 2,
+}) {
   const query = {};
   query["category"] = category?.slug;
   query["status"] = "active";
@@ -23,11 +27,29 @@ export default function NewsSection({ category }) {
   if (!isLoading && !isError && newses?.length > 0) {
     content = (
       <section>
-        <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
-          <div>{newses?.length > 0 && <BigNewsCard news={newses[0]} />}</div>
-          <div>{newses?.length > 1 && <BigNewsCard news={newses[1]} />}</div>
-          <div className="flex flex-col gap-3 h-auto">
-            {newses?.slice(2, 6)?.map((news) => (
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 md:col-span-2">
+            {newses.slice(0, bigNewsCount).map((news) => (
+              <BigNewsCard key={news?._id} news={news} />
+            ))}
+          </div>
+          <div className="flex h-auto flex-col gap-3">
+            {homeRightAd && (
+              <a
+                href={homeRightAd.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Advertisement"
+                className="block aspect-square w-full overflow-hidden"
+              >
+                <img
+                  src={`${import.meta.env.VITE_BACKEND_URL}/advertise/${homeRightAd.image}`}
+                  alt="Advertisement"
+                  className="h-full w-full object-cover"
+                />
+              </a>
+            )}
+            {newses?.slice(bigNewsCount, bigNewsCount + 4)?.map((news) => (
               <SecondaryNewsCard key={news?._id} news={news} />
             ))}
           </div>

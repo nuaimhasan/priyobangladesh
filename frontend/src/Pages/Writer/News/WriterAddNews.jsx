@@ -40,17 +40,15 @@ export default function AddNews() {
       return;
     }
 
-    if (logos.length === 0) {
-      alert("Please choose image");
-      return;
-    }
-
     const formData = new FormData();
     formData.append("title", e.target.title.value);
     formData.append("category", selectedCategory?._id);
     formData.append("subCategory", e.target.subCategory.value);
     formData.append("details", details);
-    formData.append("image", logos[0].file);
+    if (logos.length > 0) {
+      formData.append("image", logos[0].file);
+    }
+    formData.append("videoUrl", e.target.videoUrl.value);
     formData.append("writer", loggedUser?.data?._id);
 
     let res = await addNews(formData);
@@ -125,7 +123,7 @@ export default function AddNews() {
               </div>
 
               <div>
-                <p className="mb-1">Image</p>
+                <p className="mb-1">Image (Optional)</p>
                 <div className="sm:flex items-center gap-4">
                   <ImageUploading
                     value={logos}
@@ -170,6 +168,18 @@ export default function AddNews() {
                   </ImageUploading>
                 </div>
               </div>
+            </div>
+
+            <div className="mt-2 flex flex-col gap-1">
+              <label htmlFor="videoUrl">
+                YouTube URL or embed code (Optional)
+              </label>
+              <input
+                type="text"
+                name="videoUrl"
+                placeholder="https://www.youtube.com/watch?v=..."
+                className="border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:border-primary placeholder:text-sm"
+              />
             </div>
 
             <div className="mt-2 flex flex-col gap-1">

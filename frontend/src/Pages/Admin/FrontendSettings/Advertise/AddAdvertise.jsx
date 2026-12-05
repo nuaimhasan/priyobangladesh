@@ -111,6 +111,7 @@ export default function AddAdvertise() {
                 <option value="section">Between Section</option>
                 <option value="sidebar">Sidebar</option>
                 <option value="details">Between News Details</option>
+                <option value="home-right">Home Right (Square)</option>
               </select>
             </div>
 

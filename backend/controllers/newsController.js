@@ -6,25 +6,76 @@ const Categories = require("../models/categoriesModel");
 const SubCategories = require("../models/subCategoryModel");
 const slugify = require("slugify");
 
+const normalizeYoutubeVideoUrl = (value) => {
+  const input = String(value || "").trim();
+  if (!input) return "";
+
+  const iframeSource = input.match(
+    /<iframe\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)')[^>]*>/i
+  );
+  const source = iframeSource ? iframeSource[1] || iframeSource[2] : input;
+  const url = new URL(
+    /^https?:\/\//i.test(source) ? source : `https://${source}`
+  );
+  const hostname = url.hostname.toLowerCase();
+  const youtubeHosts = [
+    "youtube.com",
+    "www.youtube.com",
+    "m.youtube.com",
+    "youtube-nocookie.com",
+    "www.youtube-nocookie.com",
+    "youtu.be",
+    "www.youtu.be",
+  ];
+
+  if (!youtubeHosts.includes(hostname)) {
+    throw new Error("Please provide a valid YouTube URL or embed code");
+  }
+
+  let videoId;
+  if (hostname.endsWith("youtu.be")) {
+    videoId = url.pathname.split("/").filter(Boolean)[0];
+  } else if (url.pathname === "/watch") {
+    videoId = url.searchParams.get("v");
+  } else {
+    videoId = url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1];
+  }
+
+  if (!videoId || !/^[\w-]{11}$/.test(videoId)) {
+    throw new Error("Please provide a valid YouTube URL or embed code");
+  }
+
+  return `https://www.youtube-nocookie.com/embed/${videoId}`;
+};
+
 exports.addNews = async (req, res) => {
-  const image = req.file.filename;
+  const image = req.file?.filename;
   const data = req.body;
   const user = req.user;
   const slug = slugify(data?.titleEN);
 
   const status = user?.role == "admin" ? "active" : "pending";
 
-  if (!image) {
-    return res.json({
+  let videoUrl;
+  try {
+    videoUrl = normalizeYoutubeVideoUrl(data.videoUrl);
+  } catch (error) {
+    if (image) {
+      fs.unlink(`./uploads/news/${image}`, (unlinkError) => {
+        if (unlinkError) console.log(unlinkError);
+      });
+    }
+    return res.status(400).json({
       success: false,
-      message: "Image is required",
+      message: error.message,
     });
   }
 
   try {
     const news = {
       ...data,
-      image,
+      ...(image && { image }),
+      videoUrl,
       slug,
       status,
       subCategory: data?.subCategory ? data?.subCategory : undefined,
@@ -43,11 +94,11 @@ exports.addNews = async (req, res) => {
       message: error.message,
     });
 
-    fs.unlink(`./uploads/news/${image}`, (err) => {
-      if (err) {
-        console.log(err);
-      }
-    });
+    if (image) {
+      fs.unlink(`./uploads/news/${image}`, (err) => {
+        if (err) console.log(err);
+      });
+    }
   }
 };
 
@@ -56,10 +107,25 @@ exports.updateNews = async (req, res) => {
   const data = req.body;
   const image = req?.file?.filename;
   const slug = slugify(data?.titleEN);
+  let videoUrl;
+  try {
+    if (Object.prototype.hasOwnProperty.call(data, "videoUrl")) {
+      videoUrl = normalizeYoutubeVideoUrl(data.videoUrl);
+    }
+  } catch (error) {
+    if (image) {
+      fs.unlink(`./uploads/news/${image}`, (unlinkError) => {
+        if (unlinkError) console.log(unlinkError);
+      });
+    }
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
 
   try {
     const news = await News.findById(id);
-    const uploadedImage = news?.image;
     if (!news) {
       return res.json({
         success: false,
@@ -67,29 +133,21 @@ exports.updateNews = async (req, res) => {
       });
     }
 
-    let updatedNews;
-    if (image) {
-      updatedNews = {
-        ...data,
-        image,
-        slug,
-        subCategory: data?.subCategory ? data?.subCategory : undefined,
-      };
-
-      fs.unlink(`./uploads/news/${uploadedImage}`, (err) => {
-        if (err) {
-          console.log(err);
-        }
-      });
-    } else {
-      updatedNews = {
-        ...data,
-        slug,
-        subCategory: data?.subCategory ? data?.subCategory : undefined,
-      };
-    }
+    const updatedNews = {
+      ...data,
+      ...(image && { image }),
+      ...(videoUrl !== undefined && { videoUrl }),
+      slug,
+      subCategory: data?.subCategory ? data?.subCategory : undefined,
+    };
 
     await News.findByIdAndUpdate(id, updatedNews, { new: true });
+
+    if (image && news.image) {
+      fs.unlink(`./uploads/news/${news.image}`, (err) => {
+        if (err) console.log(err);
+      });
+    }
 
     res.status(200).json({
       success: true,
@@ -101,11 +159,11 @@ exports.updateNews = async (req, res) => {
       message: error.message,
     });
 
-    fs.unlink(`./uploads/news/${image}`, (err) => {
-      if (err) {
-        console.log(err);
-      }
-    });
+    if (image) {
+      fs.unlink(`./uploads/news/${image}`, (err) => {
+        if (err) console.log(err);
+      });
+    }
   }
 };
 
@@ -124,11 +182,11 @@ exports.deleteNews = async (req, res) => {
 
     await News.findByIdAndDelete(id);
 
-    fs.unlink(`./uploads/news/${news.image}`, (err) => {
-      if (err) {
-        console.log(err);
-      }
-    });
+    if (news.image) {
+      fs.unlink(`./uploads/news/${news.image}`, (err) => {
+        if (err) console.log(err);
+      });
+    }
 
     res.status(200).json({
       success: true,
@@ -187,7 +245,9 @@ exports.getNewsBySlug = async (req, res) => {
 
     const formateNews = {
       ...news._doc,
-      imgurl: `${process.env.BASE_URL}/news/${news?.image}`,
+      ...(news.image && {
+        imgurl: `${process.env.BASE_URL}/news/${news.image}`,
+      }),
     };
 
     res.status(200).json({

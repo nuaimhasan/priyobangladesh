@@ -13,11 +13,15 @@ export default function NewsCard({ news }) {
       className="bg-white shadow rounded-md hover:scale-105 transition ease-in-out delay-75 duration-300"
     >
       <div className="w-full h-40 relative">
-        <img
-          src={`${import.meta.env.VITE_BACKEND_URL}/news/${news?.image}`}
-          alt=""
-          className="w-full h-full rounded-t-md"
-        />
+        {news?.image ? (
+          <img
+            src={`${import.meta.env.VITE_BACKEND_URL}/news/${news.image}`}
+            alt=""
+            className="w-full h-full rounded-t-md object-cover"
+          />
+        ) : (
+          <div className="w-full h-full rounded-t-md bg-base-200" />
+        )}
         <div className="absolute bottom-2 left-2 flex items-center gap-x-2">
           {news?.rating >= 4 ? (
             <span className=" text-xs bg-primary text-white p-1 rounded-md">

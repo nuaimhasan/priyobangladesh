@@ -25,6 +25,10 @@ const newsSchema = new mongoose.Schema(
     image: {
       type: String,
     },
+    videoUrl: {
+      type: String,
+      trim: true,
+    },
     category: {
       type: mongoose.Types.ObjectId,
       ref: "Categories",

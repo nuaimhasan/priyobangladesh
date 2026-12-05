@@ -48,6 +48,7 @@ export default function EditNews() {
     formData.append("title", e.target.title.value);
     formData.append("category", e.target.category.value);
     formData.append("subCategory", e.target.subCategory.value);
+    formData.append("videoUrl", e.target.videoUrl.value);
     if (details) {
       formData.append("details", details);
     } else {
@@ -129,7 +130,7 @@ export default function EditNews() {
                 </div>
 
                 <div>
-                  <p className="mb-1">Image</p>
+                  <p className="mb-1">Image (Optional)</p>
                   <div className="sm:flex items-center gap-4">
                     <ImageUploading
                       value={images}
@@ -184,6 +185,19 @@ export default function EditNews() {
                     )}
                   </div>
                 </div>
+              </div>
+
+              <div className="mt-2 flex flex-col gap-1">
+                <label htmlFor="videoUrl">
+                  YouTube URL or embed code (Optional)
+                </label>
+                <input
+                  type="text"
+                  name="videoUrl"
+                  defaultValue={data?.data?.videoUrl || ""}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  className="border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:border-primary placeholder:text-sm"
+                />
               </div>
 
               <div className="mt-2 flex flex-col gap-1">

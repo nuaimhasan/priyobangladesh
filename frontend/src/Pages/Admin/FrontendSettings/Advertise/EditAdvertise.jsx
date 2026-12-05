@@ -15,9 +15,16 @@ export default function EditAdvertise() {
   const { data } = useAdvertiseByIdQuery(id);
 
   const [images, setImages] = useState([]);
+  const [showingPlace, setShowingPlace] = useState("");
 
   const [updateAdvertise, { isLoading, isSuccess, isError }] =
     useUpdateAdvertiseMutation();
+
+  useEffect(() => {
+    if (data?.data?.showingPlace) {
+      setShowingPlace(data.data.showingPlace);
+    }
+  }, [data]);
 
   useEffect(() => {
     if (isSuccess) {
@@ -108,13 +115,18 @@ export default function EditAdvertise() {
               <label htmlFor="showingPlace">Showing Place</label>
               <select
                 name="showingPlace"
+                value={showingPlace}
+                onChange={(e) => setShowingPlace(e.target.value)}
                 className="border rounded-md p-2 text-sm focus:outline-none focus:border-primary"
               >
-                 <option disabled defaultValue={data?.data?.showingPlace}>Select Value</option>
+                <option value="" disabled>
+                  Select Value
+                </option>
                 <option value="header">Header</option>
                 <option value="section">Between Section</option>
                 <option value="sidebar">Sidebar</option>
                 <option value="details">Between News Details</option>
+                <option value="home-right">Home Right (Square)</option>
               </select>
             </div>
 

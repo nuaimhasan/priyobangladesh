@@ -16,6 +16,7 @@ const advertiseRouter = require("./routes/advertiseRoutes");
 const social = require("./routes/socialRoutes");
 const seo = require("./routes/seoRoutes");
 const contact = require("./routes/contactRoutes");
+const shorts = require("./routes/shortsRoutes");
 
 const app = express();
 app.use(cors());
@@ -32,6 +33,7 @@ app.use("/advertise", advertiseRouter);
 app.use("/social", social);
 app.use("/seo", seo);
 app.use("/contact", contact);
+app.use("/shorts", shorts);
 
 app.get("/", (req, res) => {
   res.send(`Server is Running on port ${port}`);

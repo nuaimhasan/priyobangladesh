@@ -1,5 +1,3 @@
-/* eslint-disable react/prop-types */
-
 import perser from "html-react-parser";
 import { Link } from "react-router-dom";
 
@@ -21,13 +19,15 @@ export default function ViewNews({ news }) {
 
       <div className="bg-white shadow-lg p-5 rounded-md flex flex-col gap-5">
         <div className="flex flex-col gap-5">
-          <div className="w-full">
-            <img
-              src={`${import.meta.env.VITE_BACKEND_URL}/news/${news?.image}`}
-              alt="news"
-              className="w-full md:w-1/2 mx-auto h-full rounded"
-            />
-          </div>
+          {news?.image && (
+            <div className="w-full">
+              <img
+                src={`${import.meta.env.VITE_BACKEND_URL}/news/${news.image}`}
+                alt="news"
+                className="w-full md:w-1/2 mx-auto h-full rounded"
+              />
+            </div>
+          )}
           <div className="flex flex-col">
             <h1 className="text-xl font-semibold">{news.title}</h1>
             <div className="flex items-center gap-2 mt-1 mb-3">

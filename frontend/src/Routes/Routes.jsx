@@ -103,6 +103,7 @@ const WriterDashboard = lazy(() =>
 const AdminRoute = lazy(() => import("../PrivateRoute/AdminRoute"));
 const WriterRoute = lazy(() => import("../PrivateRoute/WriterRoute"));
 const AdminNewses = lazy(() => import("../Pages/Admin/News/AdminNewses"));
+const Shorts = lazy(() => import("../Pages/Admin/Shorts/Shorts"));
 
 export const routes = createBrowserRouter([
   {
@@ -268,6 +269,10 @@ export const routes = createBrowserRouter([
       {
         path: "/admin/front-end/contact",
         element: <Contact />,
+      },
+      {
+        path: "/admin/front-end/shorts",
+        element: <Shorts />,
       },
 
       // seo
