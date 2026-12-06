@@ -78,6 +78,9 @@ exports.addNews = async (req, res) => {
       videoUrl,
       slug,
       status,
+      isFeatured:
+        user?.role === "admin" &&
+        (data?.isFeatured === "true" || data?.isFeatured === true),
       subCategory: data?.subCategory ? data?.subCategory : undefined,
     };
 
@@ -105,6 +108,8 @@ exports.addNews = async (req, res) => {
 exports.updateNews = async (req, res) => {
   const { id } = req.params;
   const data = req.body;
+  const user = req.user;
+  const { isFeatured, ...newsData } = data;
   const image = req?.file?.filename;
   const slug = slugify(data?.titleEN);
   let videoUrl;
@@ -134,7 +139,11 @@ exports.updateNews = async (req, res) => {
     }
 
     const updatedNews = {
-      ...data,
+      ...newsData,
+      ...(user?.role === "admin" &&
+        isFeatured !== undefined && {
+          isFeatured: isFeatured === "true" || isFeatured === true,
+        }),
       ...(image && { image }),
       ...(videoUrl !== undefined && { videoUrl }),
       slug,
@@ -351,9 +360,10 @@ exports.getAllNews = async (req, res) => {
     "subCategory",
     "title",
     "status",
+    "excludeIds",
   ]);
 
-  const { category, subCategory, title, status } = filters;
+  const { category, subCategory, title, status, excludeIds } = filters;
   const { page, limit, skip } = calculatePagination(paginationOptions);
 
   const IsCategory = await Categories.findOne({ slug: category });
@@ -379,6 +389,13 @@ exports.getAllNews = async (req, res) => {
 
     if (status) {
       andConditions.push({ status: status });
+    }
+
+    if (excludeIds) {
+      const ids = excludeIds.split(",").filter(Boolean);
+      if (ids.length > 0) {
+        andConditions.push({ _id: { $nin: ids } });
+      }
     }
 
     const whereConditions =
@@ -407,6 +424,65 @@ exports.getAllNews = async (req, res) => {
     });
   } catch (error) {
     res.json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+exports.getFeaturedNews = async (req, res) => {
+  try {
+    const newses = await News.find({ status: "active", isFeatured: true })
+      .populate("category subCategory")
+      .populate("writer")
+      .sort({ createdAt: -1 })
+      .limit(4);
+
+    res.status(200).json({
+      success: true,
+      message: "Featured news found successfully",
+      data: newses,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+exports.updateFeaturedStatus = async (req, res) => {
+  const { id } = req.params;
+  const isFeatured = req.body?.isFeatured;
+
+  if (typeof isFeatured !== "boolean") {
+    return res.status(400).json({
+      success: false,
+      message: "isFeatured must be a boolean",
+    });
+  }
+
+  try {
+    const news = await News.findByIdAndUpdate(
+      id,
+      { $set: { isFeatured } },
+      { new: true }
+    );
+
+    if (!news) {
+      return res.status(404).json({
+        success: false,
+        message: "News not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Featured status updated successfully",
+      data: news,
+    });
+  } catch (error) {
+    res.status(400).json({
       success: false,
       message: error.message,
     });

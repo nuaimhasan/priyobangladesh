@@ -4,6 +4,7 @@ import { AiFillDelete } from "react-icons/ai";
 import ImageUploading from "react-images-uploading";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import BreadCrumb from "../../../Components/UI/BreadCrumb";
+import joditConfig from "../../../Components/UI/joditConfig";
 import { useGetAllCategoryQuery } from "../../../redux/category/categoryApi";
 import {
   useGetNewsByIdQuery,
@@ -17,7 +18,7 @@ export default function EditNews() {
   const editor = useRef(null);
   const navigate = useNavigate();
   const [images, setImages] = useState([]);
-  const [details, setDetails] = useState("");
+  const [details, setDetails] = useState(null);
 
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubCategory, setSelectedSubCategory] = useState("");
@@ -45,15 +46,12 @@ export default function EditNews() {
     e.preventDefault();
 
     const formData = new FormData();
-    formData.append("title", e.target.title.value);
+    formData.append("title", e.target.title.value.trim());
+    formData.append("titleEN", e.target.titleEN.value.trim());
     formData.append("category", e.target.category.value);
     formData.append("subCategory", e.target.subCategory.value);
     formData.append("videoUrl", e.target.videoUrl.value);
-    if (details) {
-      formData.append("details", details);
-    } else {
-      formData.append("details", data?.data?.details);
-    }
+    formData.append("details", details ?? data?.data?.details ?? "");
     if (images?.length > 0) {
       formData.append("image", images[0].file);
     }
@@ -84,13 +82,28 @@ export default function EditNews() {
           <div className="py-5">
             <form onSubmit={handleSubmit}>
               <div className="flex flex-col gap-1 mb-2">
-                <label htmlFor="title">Title</label>
+                <label htmlFor="title">Title BN</label>
                 <input
                   type="text"
                   name="title"
+                  id="title"
+                  required
                   placeholder="Enter Title"
                   className="border px-3 py-2 rounded-md focus:outline-none"
                   defaultValue={data?.data?.title}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1 mb-2">
+                <label htmlFor="titleEN">Title EN</label>
+                <input
+                  type="text"
+                  name="titleEN"
+                  id="titleEN"
+                  required
+                  placeholder="Enter English Title"
+                  className="border px-3 py-2 rounded-md focus:outline-none"
+                  defaultValue={data?.data?.titleEN}
                 />
               </div>
 
@@ -205,8 +218,9 @@ export default function EditNews() {
                 <div className="mt-px">
                   <JoditEditor
                     ref={editor}
-                    value={data?.data?.details}
-                    onBlur={(text) => setDetails(text)}
+                    value={details ?? data?.data?.details ?? ""}
+                    onChange={(text) => setDetails(text)}
+                    config={joditConfig}
                   />
                 </div>
               </div>

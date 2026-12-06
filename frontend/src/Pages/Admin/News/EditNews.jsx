@@ -5,6 +5,7 @@ import ImageUploading from "react-images-uploading";
 import { useNavigate, useParams } from "react-router-dom";
 import Swal from "sweetalert2";
 import BreadCrumb from "../../../Components/UI/BreadCrumb";
+import joditConfig from "../../../Components/UI/joditConfig";
 import { useGetAllCategoryQuery } from "../../../redux/category/categoryApi";
 import {
   useGetNewsByIdQuery,
@@ -54,12 +55,6 @@ export default function EditNews() {
 
   const [updateNews, { isLoading: updateLoding }] = useUpdateNewsMutation();
 
-  const config = {
-    uploader: {
-      url: "https://xdsoft.net/jodit/finder/?action=fileUpload",
-    },
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -100,6 +95,7 @@ export default function EditNews() {
     formData.append("subCategory", form.elements.subCategory.value);
     formData.append("videoUrl", form.elements.videoUrl.value);
     formData.append("details", currentDetails);
+    formData.append("isFeatured", String(form.elements.isFeatured.checked));
     if (images?.length > 0) {
       formData.append("image", images[0].file);
     }
@@ -304,6 +300,15 @@ export default function EditNews() {
                 </div>
               </div>
 
+              <label className="mt-3 flex w-fit items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="isFeatured"
+                  defaultChecked={Boolean(data?.data?.isFeatured)}
+                />
+                <span>Featured news</span>
+              </label>
+
               <div className="mt-2 flex flex-col gap-1">
                 <label htmlFor="videoUrl">
                   YouTube URL or embed code (Optional)
@@ -334,11 +339,11 @@ export default function EditNews() {
                   <JoditEditor
                     ref={editor}
                     value={details ?? data?.data?.details ?? ""}
-                    onBlur={(text) => {
+                    onChange={(text) => {
                       setDetails(text);
                       if (descriptionHasContent(text)) clearError("details");
                     }}
-                    config={config}
+                    config={joditConfig}
                   />
                 </div>
                 {errors.details && (

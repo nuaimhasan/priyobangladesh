@@ -2,13 +2,22 @@ import { Link } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import { Autoplay } from "swiper/modules";
-import { useGetAllNewsQuery } from "../../redux/news/newsApi";
+import {
+  useGetAllNewsQuery,
+  useGetFeaturedNewsQuery,
+} from "../../redux/news/newsApi";
 
 export default function LatestNews() {
-  const query = {};
-  query["limit"] = 5;
-  query["status"] = "active";
-  const { data, isLoading } = useGetAllNewsQuery({ ...query });
+  const { data: featuredData, isLoading: featuredLoading } =
+    useGetFeaturedNewsQuery();
+  const excludeIds = (featuredData?.data || [])
+    .map((news) => news._id)
+    .join(",");
+  const { data, isLoading: newsLoading } = useGetAllNewsQuery(
+    { limit: 5, status: "active", excludeIds },
+    { skip: featuredLoading }
+  );
+  const isLoading = featuredLoading || newsLoading;
   const newses = data?.data;
 
   let content = null;

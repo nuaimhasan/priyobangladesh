@@ -57,6 +57,10 @@ const newsSchema = new mongoose.Schema(
       type: String,
       enum: ["pending", "active"],
     },
+    isFeatured: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,

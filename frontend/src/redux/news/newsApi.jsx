@@ -33,6 +33,10 @@ export const newsApi = baseApi.injectEndpoints({
       }),
       providesTags: ["news"],
     }),
+    getFeaturedNews: builder.query({
+      query: () => `/news/featured`,
+      providesTags: ["news"],
+    }),
     getNewsById: builder.query({
       query: (newsId) => `/news/${newsId}`,
       providesTags: ["news"],
@@ -45,6 +49,14 @@ export const newsApi = baseApi.injectEndpoints({
       query: (id) => ({
         url: `/news/status-change/${id}`,
         method: "PATCH",
+      }),
+      invalidatesTags: ["news"],
+    }),
+    updateFeaturedStatus: builder.mutation({
+      query: ({ id, isFeatured }) => ({
+        url: `/news/featured-status/${id}`,
+        method: "PATCH",
+        body: { isFeatured },
       }),
       invalidatesTags: ["news"],
     }),
@@ -64,8 +76,10 @@ export const {
   useUpdateNewsMutation,
   useDeleteNewsMutation,
   useGetAllNewsQuery,
+  useGetFeaturedNewsQuery,
   useGetNewsByIdQuery,
   useGetNewsBySlugQuery,
   useUpdateStatusMutation,
+  useUpdateFeaturedStatusMutation,
   useGetNewsByWriterQuery,
 } = newsApi;

@@ -1,12 +1,8 @@
 import { Link } from "react-router-dom";
-import { useGetAllNewsQuery } from "../../redux/news/newsApi";
+import { useGetFeaturedNewsQuery } from "../../redux/news/newsApi";
 
 export default function TopNews() {
-  const query = {};
-  query["limit"] = 4;
-  query["status"] = "active";
-
-  const { data, isLoading } = useGetAllNewsQuery({ ...query });
+  const { data, isLoading } = useGetFeaturedNewsQuery();
   const newses = data?.data;
 
   let content = null;

@@ -5,6 +5,7 @@ import ImageUploading from "react-images-uploading";
 import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import BreadCrumb from "../../../Components/UI/BreadCrumb";
+import joditConfig from "../../../Components/UI/joditConfig";
 import { useGetAllCategoryQuery } from "../../../redux/category/categoryApi";
 import { useCreateNewsMutation } from "../../../redux/news/newsApi";
 import toast from "react-hot-toast";
@@ -24,12 +25,6 @@ export default function AddNews() {
   const { loggedUser } = useSelector((state) => state.user);
   const { data: categoryData } = useGetAllCategoryQuery();
 
-  const config = {
-    uploader: {
-      url: "https://xdsoft.net/jodit/finder/?action=fileUpload",
-    },
-  };
-
   const [addNews, { isLoading }] = useCreateNewsMutation();
 
   const handleSubmit = async (e) => {
@@ -41,7 +36,8 @@ export default function AddNews() {
     }
 
     const formData = new FormData();
-    formData.append("title", e.target.title.value);
+    formData.append("title", e.target.title.value.trim());
+    formData.append("titleEN", e.target.titleEN.value.trim());
     formData.append("category", selectedCategory?._id);
     formData.append("subCategory", e.target.subCategory.value);
     formData.append("details", details);
@@ -74,11 +70,25 @@ export default function AddNews() {
         <div className="py-5">
           <form onSubmit={handleSubmit}>
             <div className="flex flex-col gap-1 mb-2">
-              <label htmlFor="title">Title</label>
+              <label htmlFor="title">Title BN</label>
               <input
                 type="text"
                 name="title"
+                id="title"
+                required
                 placeholder="Enter Title"
+                className="border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:border-primary placeholder:text-sm"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1 mb-2">
+              <label htmlFor="titleEN">Title EN</label>
+              <input
+                type="text"
+                name="titleEN"
+                id="titleEN"
+                required
+                placeholder="Enter English Title"
                 className="border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:border-primary placeholder:text-sm"
               />
             </div>
@@ -188,8 +198,8 @@ export default function AddNews() {
                 <JoditEditor
                   ref={editor}
                   value={details}
-                  onBlur={(text) => setDetails(text)}
-                  config={config}
+                  onChange={(text) => setDetails(text)}
+                  config={joditConfig}
                 />
               </div>
             </div>

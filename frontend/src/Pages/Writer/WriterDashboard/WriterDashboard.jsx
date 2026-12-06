@@ -16,8 +16,26 @@ export default function WriterDashboard() {
   const writerId = loggedUser?.data?._id;
 
   const [deleteNews, { isSuccess, isError }] = useDeleteNewsMutation();
-  const { data, isLoading } = useGetNewsByWriterQuery(writerId);
+  const { data, isLoading } = useGetNewsByWriterQuery(
+    { writerId, query: { limit: 10 } },
+    { skip: !writerId }
+  );
+  const { data: pendingNewsData } = useGetNewsByWriterQuery(
+    { writerId, query: { status: "pending", limit: 1 } },
+    { skip: !writerId }
+  );
+  const { data: activeNewsData } = useGetNewsByWriterQuery(
+    { writerId, query: { status: "active", limit: 1 } },
+    { skip: !writerId }
+  );
+  const { data: inactiveNewsData } = useGetNewsByWriterQuery(
+    { writerId, query: { status: "inactive", limit: 1 } },
+    { skip: !writerId }
+  );
   const newses = data?.data;
+
+  console.log(newses);
+  
 
   useEffect(() => {
     if (isSuccess) {
@@ -41,28 +59,49 @@ export default function WriterDashboard() {
 
   return (
     <div>
+      <div className="mb-5 flex flex-col items-center gap-4 rounded-md bg-white p-5 shadow-lg sm:flex-row">
+        <img
+          src={
+            loggedUser?.data?.image
+              ? `${import.meta.env.VITE_BACKEND_URL}/user/${loggedUser.data.image}`
+              : "/images/profile.png"
+          }
+          alt=""
+          className="h-20 w-20 rounded-full object-cover"
+        />
+        <div className="text-center sm:text-left">
+          <h1 className="text-xl font-semibold">
+            {loggedUser?.data?.name || "Writer"}
+          </h1>
+          <p className="text-sm text-gray-500">
+            @{loggedUser?.data?.userName}
+          </p>
+          {loggedUser?.data?.phone && <p>{loggedUser.data.phone}</p>}
+        </div>
+      </div>
+
       <div className="grid lg:grid-cols-4 sm:grid-cols-3 grid-cols-2 gap-5">
         <div className="flex flex-col items-center justify-center py-10 bg-white shadow-lg rounded-md">
           <h1 className="text-xl font-medium mb-2">
-            {newses?.length ? newses?.length : 0}
+            {data?.meta?.total || 0}
           </h1>
           <p>Total News</p>
         </div>
         <div className="flex flex-col items-center justify-center py-10 bg-white shadow-lg rounded-md">
           <h1 className="text-xl font-medium mb-2">
-            {newses?.filter((data) => data?.status === "pending").length}
+            {pendingNewsData?.meta?.total || 0}
           </h1>
           <p>Pending News</p>
         </div>
         <div className="flex flex-col items-center justify-center py-10 bg-white shadow-lg rounded-md">
           <h1 className="text-xl font-medium mb-2">
-            {newses?.filter((data) => data?.status === "active").length}
+            {activeNewsData?.meta?.total || 0}
           </h1>
           <p>Active News</p>
         </div>
         <div className="flex flex-col items-center justify-center py-10 bg-white shadow-lg rounded-md">
           <h1 className="text-xl font-medium mb-2">
-            {newses?.filter((data) => data?.status === "inactive").length}
+            {inactiveNewsData?.meta?.total || 0}
           </h1>
           <p>Inactive News</p>
         </div>

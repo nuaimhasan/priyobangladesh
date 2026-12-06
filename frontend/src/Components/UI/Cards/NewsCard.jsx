@@ -40,7 +40,9 @@ export default function NewsCard({ news }) {
             : news?.title}
         </h1>
         <p className="text-xs">
-          {dayjs(news?.createdAt).format("DD MMMM YYYY")}
+          {dayjs(news?.createdAt)
+                .format("DD MMMM YYYY")
+                .replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[Number(digit)])}
         </p>
         <p className="text-[15px] text-neutral-content">
           {news?.shortDescription?.length > 100

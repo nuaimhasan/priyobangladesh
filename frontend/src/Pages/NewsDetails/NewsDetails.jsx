@@ -126,7 +126,9 @@ export default function NewsDetails() {
               )}
               <div className="sm:flex items-center justify-between my-2">
                 <p className="text-neutral-content text-sm">
-                  প্রকাশ: {dayjs(news?.createdAt).format("DD MMMM YYYY")}
+                  প্রকাশ: {dayjs(news?.createdAt)
+                .format("DD MMMM YYYY")
+                .replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[Number(digit)])}
                 </p>
 
                 <div className="mt-2 sm:mt-0">

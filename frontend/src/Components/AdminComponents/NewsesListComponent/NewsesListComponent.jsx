@@ -7,6 +7,7 @@ import Pagination from "../../../Components/Pagination/Pagination";
 import {
   useDeleteNewsMutation,
   useGetAllNewsQuery,
+  useUpdateFeaturedStatusMutation,
   useUpdateStatusMutation,
 } from "../../../redux/news/newsApi";
 import Spinner from "../../Spinner/Spinner";
@@ -15,6 +16,8 @@ import toast from "react-hot-toast";
 export default function NewsesListComponent() {
   const [updateStatus, { isLoading: statusLoading }] =
     useUpdateStatusMutation();
+  const [updateFeaturedStatus, { isLoading: featuredLoading }] =
+    useUpdateFeaturedStatusMutation();
   const [deleteNews] = useDeleteNewsMutation();
 
   const [currentPage, setCurrentPage] = useState(1);
@@ -62,6 +65,21 @@ export default function NewsesListComponent() {
     }
   };
 
+  const handleFeaturedStatus = async (news) => {
+    const res = await updateFeaturedStatus({
+      id: news?._id,
+      isFeatured: !news?.isFeatured,
+    });
+
+    if (res?.data?.success) {
+      toast.success("Featured status updated");
+    } else {
+      toast.error(
+        res?.error?.data?.message || "Failed to update featured status"
+      );
+    }
+  };
+
   if (isLoading) return <Spinner />;
 
   return (
@@ -98,6 +116,7 @@ export default function NewsesListComponent() {
               <th>Sub Category</th>
               <th>Writer</th>
               <th>Status</th>
+              <th>Featured</th>
               <th>Action</th>
             </tr>
           </thead>
@@ -137,6 +156,34 @@ export default function NewsesListComponent() {
                     ) : (
                       data?.status
                     )}
+                  </button>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(data?.isFeatured)}
+                    aria-label={`${
+                      data?.isFeatured ? "Remove from" : "Mark as"
+                    } featured: ${data?.title}`}
+                    disabled={featuredLoading}
+                    onClick={() => handleFeaturedStatus(data)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                      data?.isFeatured ? "bg-green-500" : "bg-gray-300"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        data?.isFeatured ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
+                    <span className="sr-only">
+                      {featuredLoading
+                        ? "Updating..."
+                        : data?.isFeatured
+                        ? "Featured"
+                        : "Not featured"}
+                    </span>
                   </button>
                 </td>
                 <td>

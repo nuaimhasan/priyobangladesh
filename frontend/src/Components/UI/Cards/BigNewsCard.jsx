@@ -32,7 +32,9 @@ export default function BigNewsCard({ news }) {
                 : news?.title}
             </h1>
             <p className="text-xs text-gray-500">
-              {dayjs(news?.createdAt).format("DD MMMM YYYY")}
+              {dayjs(news?.createdAt)
+                .format("DD MMMM YYYY")
+                .replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[Number(digit)])}
             </p>
             <p className="text-neutral-content">
               {news?.shortDescription?.length > 100
