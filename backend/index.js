@@ -17,9 +17,11 @@ const social = require("./routes/socialRoutes");
 const seo = require("./routes/seoRoutes");
 const contact = require("./routes/contactRoutes");
 const shorts = require("./routes/shortsRoutes");
+const pcbdRoutes = require("./routes/pcbdRoutes");
 
 const app = express();
 app.use(cors());
+app.use("/pcbd", pcbdRoutes);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static("uploads"));

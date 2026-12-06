@@ -18,10 +18,20 @@ const newsSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
     },
+    pcbdId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
     details: {
       type: String,
       required: true,
     },
+    seoDescription: String,
+    focusKeyword: String,
+    keywords: [String],
+    imageCredit: String,
+    sources: [String],
     image: {
       type: String,
     },
