@@ -7,8 +7,9 @@ exports.addCategory = async (req, res) => {
     const slug = slugify(data?.categoryEN);
 
     const newData = {
-      category,
-      order,
+      category: data.category,
+      categoryEN: data.categoryEN,
+      order: data.order,
       slug,
     };
 
