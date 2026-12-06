@@ -40,6 +40,7 @@ test("accepts a correctly signed Photo Card BD test event", async () => {
       method: "POST",
       headers: {
         "content-type": "application/json",
+        "x-pcbd-event": "test",
         "x-pcbd-signature": sign(body),
       },
       body,
@@ -72,6 +73,29 @@ test("rejects a request with an invalid signature", async () => {
     assert.deepEqual(await response.json(), {
       ok: false,
       message: "bad signature",
+    });
+  });
+});
+
+test("rejects an event header that does not match the signed body", async () => {
+  process.env.PCBD_WEBHOOK_SECRET = secret;
+  const body = JSON.stringify({ event: "test" });
+
+  await withServer(async (url) => {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-pcbd-event": "news",
+        "x-pcbd-signature": sign(body),
+      },
+      body,
+    });
+
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), {
+      ok: false,
+      message: "event header mismatch",
     });
   });
 });

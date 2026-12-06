@@ -163,7 +163,7 @@ async function getWriter() {
   return writer._id;
 }
 
-async function uniqueNewsFields(story) {
+async function uniqueNewsFields(story, excludeId) {
   const idSuffix = String(story.id);
   const baseSlug = slugify(story.slug || story.title, {
     lower: true,
@@ -174,9 +174,12 @@ async function uniqueNewsFields(story) {
     lower: true,
     strict: true,
   }) || `pcbd-${idSuffix}`;
-  const titleExists = await News.exists({ title: story.title });
-  const slugExists = await News.exists({ slug });
-  const titleENExists = await News.exists({ titleEN });
+  const otherNews = excludeId ? { _id: { $ne: excludeId } } : {};
+  const [titleExists, slugExists, titleENExists] = await Promise.all([
+    News.exists({ ...otherNews, title: story.title }),
+    News.exists({ ...otherNews, slug }),
+    News.exists({ ...otherNews, titleEN }),
+  ]);
 
   return {
     title: titleExists ? `${story.title} (${idSuffix})` : story.title,
@@ -185,11 +188,7 @@ async function uniqueNewsFields(story) {
   };
 }
 
-async function savePcbdNews(story) {
-  const pcbdId = String(story.id);
-  const existing = await News.findOne({ pcbdId });
-  if (existing) return existing;
-
+function validateStory(story) {
   if (
     typeof story.title !== "string" ||
     !story.title.trim() ||
@@ -206,6 +205,51 @@ async function savePcbdNews(story) {
   ) {
     throw httpError(400, "Image URL must use the Photo Card BD HTTPS host");
   }
+}
+
+function mapPcbdStory(story, category, fields, image) {
+  return {
+    ...fields,
+    details: sanitizeStoryHtml(story.html),
+    image,
+    category: category._id,
+    seoDescription:
+      typeof story.excerpt === "string" ? story.excerpt.slice(0, 500) : "",
+    focusKeyword:
+      typeof story.focus === "string" ? story.focus.slice(0, 200) : "",
+    keywords: [
+      ...(typeof story.focus === "string" ? [story.focus] : []),
+      ...(Array.isArray(story.tags)
+        ? story.tags.filter((tag) => typeof tag === "string")
+        : []),
+    ]
+      .map((keyword) => keyword.trim().slice(0, 100))
+      .filter(Boolean)
+      .slice(0, 50),
+    imageCredit:
+      typeof story.image_credit === "string"
+        ? story.image_credit.slice(0, 500)
+        : "",
+    sources: Array.isArray(story.sources)
+      ? story.sources
+          .filter((source) => typeof source === "string")
+          .map((source) => source.slice(0, 200))
+          .slice(0, 30)
+      : [],
+  };
+}
+
+async function savePcbdNews(story) {
+  validateStory(story);
+  const pcbdId = String(story.id);
+  const existing = await News.findOne({ pcbdId });
+  if (existing) {
+    if (existing.status !== "active") {
+      existing.status = "active";
+      await existing.save();
+    }
+    return existing;
+  }
 
   const [category, writer, fields] = await Promise.all([
     getCategory(story.category),
@@ -219,35 +263,9 @@ async function savePcbdNews(story) {
   try {
     return await News.create({
       pcbdId,
-      ...fields,
-      details: sanitizeStoryHtml(story.html),
-      image,
-      category: category._id,
+      ...mapPcbdStory(story, category, fields, image),
       writer,
-      status: "pending",
-      seoDescription:
-        typeof story.excerpt === "string" ? story.excerpt.slice(0, 500) : "",
-      focusKeyword:
-        typeof story.focus === "string" ? story.focus.slice(0, 200) : "",
-      keywords: [
-        ...(typeof story.focus === "string" ? [story.focus] : []),
-        ...(Array.isArray(story.tags)
-          ? story.tags.filter((tag) => typeof tag === "string")
-          : []),
-      ]
-        .map((keyword) => keyword.trim().slice(0, 100))
-        .filter(Boolean)
-        .slice(0, 50),
-      imageCredit:
-        typeof story.image_credit === "string"
-          ? story.image_credit.slice(0, 500)
-          : "",
-      sources: Array.isArray(story.sources)
-        ? story.sources
-            .filter((source) => typeof source === "string")
-            .map((source) => source.slice(0, 200))
-            .slice(0, 30)
-        : [],
+      status: "active",
     });
   } catch (error) {
     if (image) {
@@ -262,6 +280,53 @@ async function savePcbdNews(story) {
     }
     throw error;
   }
+}
+
+async function updatePcbdNews(story) {
+  validateStory(story);
+  const pcbdId = String(story.id);
+  const existing = await News.findOne({ pcbdId });
+  if (!existing) {
+    throw httpError(404, "Photo Card BD story was not found for update");
+  }
+
+  const [category, fields] = await Promise.all([
+    getCategory(story.category),
+    uniqueNewsFields(story, existing._id),
+  ]);
+  const downloadedImage = story.image_url
+    ? await downloadImage(story.image_url, pcbdId)
+    : "";
+  const image = downloadedImage || existing.image || "";
+
+  let updated;
+  try {
+    updated = await News.findByIdAndUpdate(
+      existing._id,
+      mapPcbdStory(story, category, fields, image),
+      { new: true, runValidators: true }
+    );
+    if (!updated) {
+      throw httpError(404, "Photo Card BD story was not found for update");
+    }
+  } catch (error) {
+    if (downloadedImage) {
+      await fs
+        .unlink(path.join(imageDirectory, downloadedImage))
+        .catch((unlinkError) => {
+          console.error("Failed to remove unreferenced Photo Card BD image:", unlinkError);
+        });
+    }
+    throw error;
+  }
+
+  if (downloadedImage && existing.image && existing.image !== downloadedImage) {
+    await fs.unlink(path.join(imageDirectory, existing.image)).catch((error) => {
+      console.error("Failed to remove replaced Photo Card BD image:", error);
+    });
+  }
+
+  return updated;
 }
 
 function articleUrl(slug) {
@@ -301,6 +366,11 @@ exports.receivePcbdWebhook = async (req, res) => {
     return res.status(400).json({ ok: false, message: "invalid JSON body" });
   }
 
+  const eventHeader = req.get("x-pcbd-event");
+  if (eventHeader && eventHeader !== payload?.event) {
+    return res.status(400).json({ ok: false, message: "event header mismatch" });
+  }
+
   if (payload?.event === "test") {
     return res.json({
       ok: true,
@@ -308,6 +378,9 @@ exports.receivePcbdWebhook = async (req, res) => {
       url:
         process.env.FRONTEND_URL || "https://www.priyobangladesh.com",
     });
+  }
+  if (!["news", "update"].includes(payload?.event)) {
+    return res.status(400).json({ ok: false, message: "invalid event" });
   }
   if (!payload?.news || typeof payload.news !== "object" || Array.isArray(payload.news)) {
     return res.status(400).json({ ok: false, message: "missing news story" });
@@ -320,7 +393,10 @@ exports.receivePcbdWebhook = async (req, res) => {
   }
 
   try {
-    const saved = await savePcbdNews(payload.news);
+    const saved =
+      payload.event === "update"
+        ? await updatePcbdNews(payload.news)
+        : await savePcbdNews(payload.news);
     return res.json({
       ok: true,
       id: String(saved._id),
